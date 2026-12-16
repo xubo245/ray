@@ -225,6 +225,7 @@ class MessageQueue(Send):
 
     def set_error(self, e: BaseException):
         self._error = e
+        self._new_message_event.set()
 
     def put_nowait(self, message: Message):
         self._message_queue.append(message)
@@ -282,22 +283,19 @@ class MessageQueue(Send):
                 the queue and an error has been set.
         """
 
-        if self._error:
-            raise self._error
+        while len(self._message_queue) == 0:
+            if self._error:
+                raise self._error
+            if self._closed:
+                raise StopAsyncIteration
+            await self._new_message_event.wait()
 
-        await self._new_message_event.wait()
+        msg = self._message_queue.popleft()
 
-        if len(self._message_queue) > 0:
-            msg = self._message_queue.popleft()
+        if len(self._message_queue) == 0 and not self._closed:
+            self._new_message_event.clear()
 
-            if len(self._message_queue) == 0 and not self._closed:
-                self._new_message_event.clear()
-
-            return msg
-        elif len(self._message_queue) == 0 and self._error:
-            raise self._error
-        elif len(self._message_queue) == 0 and self._closed:
-            raise StopAsyncIteration
+        return msg
 
     async def fetch_messages_from_queue(
         self, call_fut: asyncio.Future

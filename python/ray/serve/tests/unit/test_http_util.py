@@ -143,16 +143,28 @@ async def test_message_queue_wait_error():
     queue.put_nowait("A")
     assert await queue.get_one_message() == "A"
 
-    # Check setting an error
+    # Check setting an error wakes a parked waiter.
     loop = asyncio.get_running_loop()
     fetch_task = loop.create_task(queue.get_one_message())
+    await asyncio.sleep(0)
     queue.set_error(TypeError("uh oh! something went wrong."))
     with pytest.raises(TypeError, match="uh oh! something went wrong"):
-        await fetch_task
+        await asyncio.wait_for(fetch_task, 1.0)
 
     for _ in range(10):
         with pytest.raises(TypeError, match="uh oh! something went wrong"):
             await queue.get_one_message()
+
+
+@pytest.mark.asyncio
+async def test_message_queue_returns_messages_before_error():
+    queue = MessageQueue()
+    queue.put_nowait("A")
+    queue.set_error(TypeError("uh oh! something went wrong."))
+
+    assert await queue.get_one_message() == "A"
+    with pytest.raises(TypeError, match="uh oh! something went wrong"):
+        await queue.get_one_message()
 
 
 @pytest.fixture
