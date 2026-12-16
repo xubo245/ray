@@ -939,7 +939,7 @@ class EpisodeReplayBuffer(ReplayBufferInterface):
 
             # Skip, if we are too far to the end and `episode_ts` + n_step would go
             # beyond the episode's end.
-            if min_batch_length_T > 0 and episode_ts + min_batch_length_T >= len(
+            if min_batch_length_T > 0 and episode_ts + min_batch_length_T > len(
                 episode
             ):
                 continue

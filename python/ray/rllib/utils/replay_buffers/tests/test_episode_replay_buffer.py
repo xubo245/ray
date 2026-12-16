@@ -141,6 +141,20 @@ class TestEpisodeReplayBuffer(unittest.TestCase):
             # (reset rewards).
             assert np.all(np.where(is_terminated[:, :-1], rewards[:, 1:] == 0.0, True))
 
+    def test_episode_replay_buffer_min_batch_length_includes_full_episode(self):
+        buffer = EpisodeReplayBuffer(capacity=100)
+        buffer.add(self._get_episode(id_="A", episode_len=4))
+
+        samples = buffer.sample(
+            batch_size_B=1,
+            batch_length_T=4,
+            n_step=1,
+            sample_episodes=True,
+            min_batch_length_T=4,
+        )
+        self.assertEqual(len(samples), 1)
+        self.assertEqual(len(samples[0]), 4)
+
     def test_episode_replay_buffer_episode_sample_logic(self):
 
         buffer = EpisodeReplayBuffer(capacity=10000)
