@@ -111,6 +111,18 @@ def test_current_py_version_supported():
     assert py_version in ray_constants.RUNTIME_ENV_CONDA_PY_VERSIONS
 
 
+def test_runtime_env_config_log_files_are_not_shared():
+    first = RuntimeEnvConfig()
+    second = RuntimeEnvConfig()
+    first["log_files"].append("worker.log")
+    assert second["log_files"] == []
+    assert RuntimeEnvConfig()["log_files"] == []
+
+    default = RuntimeEnvConfig.default_config()
+    default["log_files"].append("worker.log")
+    assert RuntimeEnvConfig()["log_files"] == []
+
+
 def test_compatible_with_dataclasses():
     """Test that the output of RuntimeEnv.to_dict() can be used as a dataclass field."""
     config = RuntimeEnvConfig(setup_timeout_seconds=1)

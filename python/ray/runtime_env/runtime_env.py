@@ -91,7 +91,7 @@ class RuntimeEnvConfig(dict):
         else:
             log_files = self._default_config["log_files"]
 
-        self["log_files"] = log_files
+        self["log_files"] = list(log_files)
 
     @staticmethod
     def parse_and_validate_runtime_env_config(
