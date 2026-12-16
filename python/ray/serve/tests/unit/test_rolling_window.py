@@ -132,6 +132,21 @@ class TestRollingWindowAccumulatorSingleThread:
             # First bucket (100) should be cleared, only 200 + 50 remain
             assert accumulator.get_total() == 250.0
 
+    def test_bucket_rotation_preserves_sub_bucket_remainder(self):
+        with patch("time.time") as mock_time:
+            mock_time.return_value = 0.0
+            accumulator = RollingWindowAccumulator(
+                window_duration_s=10.0,
+                num_buckets=10,
+            )
+            accumulator.add(1.0)
+
+            mock_time.return_value = 1.5
+            accumulator.add(1.0)
+
+            mock_time.return_value = 10.0
+            assert accumulator.get_total() == 1.0
+
     def test_full_window_idle(self):
         """Test that all buckets are cleared after being idle for full window."""
         with patch("time.time") as mock_time:
