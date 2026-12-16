@@ -151,7 +151,10 @@ class StateApiClient(SubmissionClient):
         )
 
     @classmethod
-    def _make_param(cls, options: Union[ListApiOptions, GetApiOptions]) -> Dict:
+    def _make_param(
+        cls,
+        options: Union[ListApiOptions, GetApiOptions, SummaryApiOptions],
+    ) -> Dict:
         options_dict = {}
         for field in fields(options):
             # TODO(rickyyx): We will need to find a way to pass server side timeout
@@ -543,7 +546,7 @@ class StateApiClient(SubmissionClient):
                 underlying request call raises exceptions. For example, it could
                 raise `requests.Timeout` when timeout occurs.
         """
-        params = {"timeout": options.timeout}
+        params = self._make_param(options)
         endpoint = f"/api/v0/{resource.value}/summarize"
         summary_api_response = self._make_http_get_request(
             endpoint=endpoint,

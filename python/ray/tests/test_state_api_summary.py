@@ -4,7 +4,7 @@ import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from click.testing import CliRunner
@@ -29,12 +29,14 @@ from ray.util.state import (
     summarize_objects,
     summarize_tasks,
 )
+from ray.util.state.api import StateApiClient
 from ray.util.state.common import (
     DEFAULT_RPC_TIMEOUT,
     DRIVER_TASK_ID_PREFIX,
     Link,
     NestedTaskSummary,
     SummaryApiOptions,
+    SummaryResource,
     TaskSummaries,
 )
 from ray.util.state.state_cli import summary_state_cli_group
@@ -54,6 +56,35 @@ def create_summary_options(
     timeout: int = DEFAULT_RPC_TIMEOUT,
 ):
     return SummaryApiOptions(timeout=timeout)
+
+
+def test_state_api_client_summary_forwards_options():
+    client = StateApiClient.__new__(StateApiClient)
+    client._make_http_get_request = MagicMock(
+        return_value={"result": {"node_id_to_summary": {}}}
+    )
+    options = SummaryApiOptions(
+        timeout=30,
+        filters=[("state", "=", "FAILED")],
+        summary_by="lineage",
+    )
+
+    result = client.summary(
+        SummaryResource.TASKS,
+        options=options,
+        raise_on_missing_output=False,
+    )
+
+    assert result == {}
+    kwargs = client._make_http_get_request.call_args.kwargs
+    assert kwargs["endpoint"] == "/api/v0/tasks/summarize"
+    assert kwargs["params"] == {
+        "timeout": 30,
+        "filter_keys": ["state"],
+        "filter_predicates": ["="],
+        "filter_values": ["FAILED"],
+        "summary_by": "lineage",
+    }
 
 
 @pytest.mark.asyncio
